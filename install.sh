@@ -70,7 +70,8 @@ fi
 if [ -n "$key" ]; then
     grep -Eq '^[^#]*(ssh-|ecdsa-|sk-)[^ ]* AAAA' "$key" || die "no SSH public key found in $key"
 fi
-if id "$user" >/dev/null 2>&1 && [ ! -d "$prefix" ] && [ ! -d "$home/visuals.git" ]; then
+# This installer's own user can be told by its Git-only login shell.
+if id "$user" >/dev/null 2>&1 && ! getent passwd "$user" | grep -q ":$home:.*/git-shell\$"; then
     die "a user named '$user' already exists and wasn't made by this installer"
 fi
 
