@@ -1,0 +1,6 @@
+[Unit]
+Description=Pixilang kiosk: reload the program
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env systemctl restart pixilang-visuals.service pixilang-debug.service

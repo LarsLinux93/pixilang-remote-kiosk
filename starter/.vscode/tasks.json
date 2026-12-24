@@ -1,0 +1,36 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Get debug results",
+      "dependsOrder": "sequence",
+      "dependsOn": ["debug: fetch", "debug: clear old", "debug: write files"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "debug: fetch",
+      "type": "process",
+      "command": "git",
+      "args": ["fetch", "origin", "+debug:refs/remotes/origin/debug"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "debug: clear old",
+      "type": "process",
+      "command": "git",
+      "args": ["clean", "-fdxq", "--", "Debug"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "debug: write files",
+      "type": "process",
+      "command": "git",
+      "args": ["restore", "--source=origin/debug", "--worktree", "--", "Debug"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}

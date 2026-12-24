@@ -1,0 +1,8 @@
+[Unit]
+Description=Pixilang kiosk: watch for pushed programs
+
+[Path]
+PathChanged=/home/kiosk/reload
+
+[Install]
+WantedBy=multi-user.target

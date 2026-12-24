@@ -1,0 +1,66 @@
+// Display test: a moving shader plus the resolution and frame rate.
+// Shaders use MEDIUMP because some GPUs have no HIGHP in fragment shaders.
+
+fn gl_callback( $userdata )
+{
+    // One full turn every 16 seconds; the shader uses whole multiples of it.
+    $t = ( get_timer( 0 ) % 16000 ) / 16000 * M_PI * 2
+
+    set_screen( GL_SCREEN )
+    t_reset()
+    transp( 256 )
+    clear( BLACK )
+
+    gl_use_prog( gl_prog )
+    gl_uniform( gl_prog.g_time, $t )
+    pixi( img, 0, 0, WHITE, WINDOW_XSIZE / get_xsize( img ), WINDOW_YSIZE / get_ysize( img ) )
+    gl_use_prog()
+
+    $ts = ""
+    sprintf( $ts, "Pixilang kiosk  %ux%u  FPS:%u", WINDOW_XSIZE, WINDOW_YSIZE, FPS )
+    t_scale( 4, 4, 1 )
+    print( $ts, 0, 0, WHITE )
+    t_reset()
+
+    set_screen( 0 )
+}
+
+if PIXILANG_INFO & PIXINFO_OPENGL
+{
+    logf( "OpenGL is on\n" )
+}
+else
+{
+    logf( "OpenGL is OFF\n" )
+}
+
+start_timer( 0 )
+
+gl_vshader = GL_SHADER_TEX_RGB_SOLID
+gl_fshader =
+"PRECISION( MEDIUMP, float )
+uniform sampler2D g_texture;
+uniform float g_time;
+uniform vec4 g_color;
+IN vec2 tex_coord_var;
+void main()
+{
+    vec2 p = tex_coord_var;
+    float a = sin( p.x * 9.0 + g_time * 2.0 );
+    float b = sin( p.y * 7.0 - g_time * 3.0 + a );
+    float c = sin( ( p.x + p.y ) * 6.0 + g_time * 4.0 + b );
+    gl_FragColor = vec4( 0.5 + 0.5 * a, 0.3 + 0.3 * b, 0.5 + 0.5 * c, 1.0 ) * g_color;
+}
+"
+gl_prog = gl_new_prog( gl_vshader, gl_fshader )
+
+img = new( 16, 16 )
+clean( img, WHITE )
+
+set_gl_callback( gl_callback, 0 )
+
+while 1
+{
+    while( get_event() ) { if EVT[ EVT_TYPE ] == EVT_QUIT { halt } }
+    frame()
+}

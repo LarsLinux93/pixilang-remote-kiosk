@@ -1,0 +1,6 @@
+{
+  // Push after every commit, so that committing updates the screen.
+  "git.postCommitCommand": "push",
+  // Commit all changes when nothing is staged.
+  "git.enableSmartCommit": true
+}

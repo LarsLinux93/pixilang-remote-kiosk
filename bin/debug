@@ -1,0 +1,48 @@
+#!/bin/sh
+# After a push, store screenshots and the log on the "debug" branch.
+# That branch holds only the latest set and never mixes with main.
+set -eu
+repo=/home/kiosk/visuals.git
+log=/run/pixilang-kiosk/log
+unit=pixilang-visuals.service
+bin=$(dirname "$0")
+work=$RUNTIME_DIRECTORY
+commit=$(git --git-dir="$repo" log -1 --format='%h %s' main)
+mkdir "$work/Debug"
+
+screenshot() {
+    "$bin/screenshot" "$work/Debug/$1" || echo "Screenshot $1 failed" >> "$work/notes"
+}
+
+store() {
+    {
+        echo "Version:  $commit"
+        echo "Saved:    $(date '+%Y-%m-%d %H:%M:%S')"
+        echo "Program:  $(systemctl is-active $unit || true), restarted by itself $(systemctl show -p NRestarts --value $unit) times"
+        echo "$1"
+        cat "$work/notes" 2>/dev/null || true
+        echo
+        echo "--- Pixilang log (last 200 lines)"
+        tail -n 200 "$log" 2>/dev/null || echo "(none)"
+    } > "$work/Debug/log.txt"
+
+    # A separate index and a commit without a parent keep main untouched.
+    export GIT_INDEX_FILE="$work/index"
+    rm -f "$GIT_INDEX_FILE"
+    git -C "$work" --git-dir="$repo" --work-tree=. add --force Debug
+    tree=$(git --git-dir="$repo" write-tree)
+    new=$(git --git-dir="$repo" -c user.name=Kiosk -c user.email=kiosk@localhost \
+        commit-tree "$tree" -m "Debug: $commit")
+    git --git-dir="$repo" update-ref refs/heads/debug "$new"
+}
+
+sleep 5
+screenshot after-5s.png
+store "The 1-minute screenshot is not ready yet."
+
+sleep 55
+screenshot after-1min.png
+store "Both screenshots are ready."
+
+# Drop replaced screenshots; an hour's grace protects a push in progress.
+git --git-dir="$repo" prune --expire=1.hour.ago

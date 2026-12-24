@@ -1,0 +1,24 @@
+[Unit]
+Description=Pixilang kiosk display (bare X server)
+# Takes over the first text console from the login prompt.
+Conflicts=getty@tty1.service
+After=getty@tty1.service systemd-user-sessions.service systemd-logind.service
+
+[Service]
+User=kiosk
+# A login session on tty1 lets X use the display without running as root.
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+ExecStart=/usr/bin/Xorg :0 vt1 -keeptty -noreset -nocursor -s 0 -dpms
+# Don't add ExecStartPre/ExecStartPost here: they would compete with X for tty1
+# and can block it at boot.
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

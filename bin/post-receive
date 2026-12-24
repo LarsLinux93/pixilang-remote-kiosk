@@ -1,0 +1,31 @@
+#!/bin/sh
+# Git runs this after every push: show the new version of main on the screen.
+set -eu
+repo=/home/kiosk/visuals.git
+live=/home/kiosk/live
+log=/run/pixilang-kiosk/log
+unit=pixilang-visuals.service
+
+main=no
+while read -r _old _new ref; do
+    case $ref in
+        refs/heads/main) main=yes ;;
+        *) echo "Stored $ref; only main is shown on the screen" ;;
+    esac
+done
+[ "$main" = yes ] || exit 0
+
+git -C "$live" --git-dir="$repo" --work-tree=. checkout -q -f main
+echo "Loading $(git --git-dir="$repo" log -1 --format='%h %s' main)"
+
+# This user may not restart services. systemd watches this file and does it.
+before=$(systemctl show -p InvocationID --value $unit)
+date > /home/kiosk/reload
+tries=0
+while [ "$(systemctl show -p InvocationID --value $unit)" = "$before" ]; do
+    tries=$((tries + 1))
+    [ $tries -le 50 ] || { echo "The screen didn't reload"; exit 1; }
+    sleep 0.2
+done
+sleep 3
+cat "$log" 2>/dev/null || echo "Pixilang has not written any messages"

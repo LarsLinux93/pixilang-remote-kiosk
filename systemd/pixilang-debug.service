@@ -1,0 +1,11 @@
+[Unit]
+Description=Pixilang kiosk debug (screenshots and log after a push)
+After=pixilang-visuals.service
+
+[Service]
+User=kiosk
+Environment=DISPLAY=:0
+RuntimeDirectory=pixilang-kiosk-debug
+ExecStart=/opt/pixilang-kiosk/bin/debug
+Nice=15
+NoNewPrivileges=yes

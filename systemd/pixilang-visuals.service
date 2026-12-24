@@ -1,0 +1,24 @@
+[Unit]
+Description=Pixilang kiosk program
+# Wants, not Requires: if the display is late, keep retrying instead of giving up.
+Wants=pixilang-display.service
+After=pixilang-display.service
+PartOf=pixilang-display.service
+StartLimitIntervalSec=0
+
+[Service]
+User=kiosk
+Environment=DISPLAY=:0
+WorkingDirectory=/home/kiosk/live
+RuntimeDirectory=pixilang-kiosk
+# Wait until X accepts connections.
+ExecStartPre=/usr/bin/timeout 20 /bin/sh -c 'until [ -S /tmp/.X11-unix/X0 ]; do sleep 0.2; done'
+# Messages go to the journal and to a file that the kiosk user can read.
+ExecStart=/bin/sh -c 'stdbuf -oL /opt/pixilang-kiosk/pixilang -cfg "fullscreen=1|nocursor=1" main.pixi 2>&1 | tee /run/pixilang-kiosk/log'
+Restart=always
+RestartSec=2
+TimeoutStopSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
